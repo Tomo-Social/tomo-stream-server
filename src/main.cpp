@@ -267,7 +267,9 @@ void video_refresh(const void *data, unsigned width, unsigned height, std::size_
         }
         runtime.webrtc_pipeline->push_rgba(runtime.framebuffer_scaled.data(), runtime.framebuffer_scaled.size(), runtime.frames);
         std::uint64_t dropped = runtime.webrtc_pipeline->dropped_frames();
-        if (dropped > 0 && runtime.frames % static_cast<std::uint64_t>(fps) == 0) {
+        const auto log_interval_frames = static_cast<std::uint64_t>(
+            std::max(1.0, runtime.av.timing.fps > 1.0 ? runtime.av.timing.fps : 60.0));
+        if (dropped > 0 && runtime.frames % log_interval_frames == 0) {
             log_line("[WEBRTC]", "dropped_frames=" + std::to_string(dropped));
         }
     }
