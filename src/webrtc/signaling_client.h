@@ -19,7 +19,7 @@ public:
     SignalingClient(const SignalingClient &) = delete;
     SignalingClient &operator=(const SignalingClient &) = delete;
 
-    void connect(const std::string &url, const std::string &room, MessageHandler handler);
+    void connect(const std::string &url, const std::string &room, const std::string &access_token, MessageHandler handler);
     void poll();
     void send(const std::string &type, const std::string &room, const std::string &payload, const std::string &to = "");
     void close();

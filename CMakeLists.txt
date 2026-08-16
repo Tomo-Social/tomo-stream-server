@@ -22,9 +22,19 @@ add_executable(game-server
     src/webrtc/signaling_client.cpp
 )
 
+add_executable(av-stream-server
+    src/av_main.cpp
+    src/stream/gst_capture_source.cpp
+    src/video/webrtc_pipeline.cpp
+    src/webrtc/signaling_client.cpp
+)
+
 target_include_directories(game-server PRIVATE src)
 target_link_libraries(game-server PRIVATE dl PkgConfig::GSTREAMER PkgConfig::LWS)
+target_include_directories(av-stream-server PRIVATE src)
+target_link_libraries(av-stream-server PRIVATE PkgConfig::GSTREAMER PkgConfig::LWS)
 
 if (UNIX)
     target_compile_options(game-server PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(av-stream-server PRIVATE -Wall -Wextra -Wpedantic)
 endif()

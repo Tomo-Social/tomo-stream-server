@@ -83,9 +83,8 @@ void on_data_channel_message(GstWebRTCDataChannel *, GBytes *message, gpointer u
     if (!handler || !message) return;
     gsize size = 0;
     const auto *data = static_cast<const std::uint8_t *>(g_bytes_get_data(message, &size));
-    if (size < 3 || data[0] != 0xFF) return;
-    const std::uint16_t mask = static_cast<std::uint16_t>(data[1] | (data[2] << 8));
-    handler(peer->player_number, mask);
+    if (!data || size == 0) return;
+    handler(peer->player_number, data, size);
 }
 
 void drain_bus(GstElement *pipeline) {

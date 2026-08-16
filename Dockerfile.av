@@ -1,0 +1,30 @@
+FROM ubuntu:24.04 AS build
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates cmake make g++ pkg-config \
+    libwebsockets-dev nlohmann-json3-dev \
+    libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+    libgstreamer-plugins-bad1.0-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY CMakeLists.txt .
+COPY src ./src
+RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build build --target av-stream-server --parallel
+
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates libstdc++6 libwebsockets19t64 \
+    gstreamer1.0-tools gstreamer1.0-nice gstreamer1.0-pulseaudio \
+    gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /src/build/av-stream-server /usr/local/bin/av-stream-server
+ENV STREAM_SOURCE=test \
+    VIDEO_WIDTH=1280 \
+    VIDEO_HEIGHT=720 \
+    VIDEO_FPS=30 \
+    AUDIO_SAMPLE_RATE=48000 \
+    VIDEO_BITRATE=2000K
+ENTRYPOINT ["/usr/local/bin/av-stream-server"]

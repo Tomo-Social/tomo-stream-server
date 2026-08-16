@@ -87,6 +87,7 @@ struct Runtime {
     bool webrtc_debug = false;
     std::string signaling_url;
     std::string signaling_room;
+    std::string session_access_token;
     std::string video_output_path;
     unsigned video_bitrate_kbps = 2000;
     bool low_bandwidth = false;
@@ -259,8 +260,10 @@ void video_refresh(const void *data, unsigned width, unsigned height, std::size_
                 ? static_cast<unsigned>(runtime.av.timing.sample_rate) : 48000;
             runtime.webrtc_pipeline->start(scaled_width, scaled_height, runtime.av.timing.fps > 1.0 ? runtime.av.timing.fps : 60.0,
                                            runtime.video_bitrate_kbps, sample_rate, runtime.signaling_client.get(), runtime.signaling_room,
-                                           [](unsigned player_number, std::uint16_t mask) {
+                                           [](unsigned player_number, const std::uint8_t *data, std::size_t size) {
                                                if (player_number == 0 || player_number > kMaxPlayers) return;
+                                               if (!data || size < 3 || data[0] != 0xFF) return;
+                                               const std::uint16_t mask = static_cast<std::uint16_t>(data[1] | (data[2] << 8));
                                                for (unsigned id = 0; id < 16; ++id)
                                                    button_state[player_number - 1][id] = (mask & (1u << id)) != 0;
                                            });
@@ -389,13 +392,14 @@ int main() {
         runtime.save_directory = env_or("SAVE_DIRECTORY", "/system/saves");
         const char *fixed_room = std::getenv("SIGNALING_ROOM");
         runtime.signaling_room = fixed_room && *fixed_room ? fixed_room : random_room_id();
+        runtime.session_access_token = env_or("SESSION_ACCESS_TOKEN", "");
         log_line("[EMULATOR]", "session room: " + runtime.signaling_room);
         gst_init(nullptr, nullptr);
 
         {
             log_line("[WEBRTC]", "connecting to signaling at " + runtime.signaling_url + " room=" + runtime.signaling_room);
             runtime.signaling_client = std::make_unique<SignalingClient>();
-            runtime.signaling_client->connect(runtime.signaling_url, runtime.signaling_room,
+            runtime.signaling_client->connect(runtime.signaling_url, runtime.signaling_room, runtime.session_access_token,
                 [](const std::string &type, const std::string &payload, const std::string &from) {
                     if (type == "join") {
                         const auto message = json::parse(payload, nullptr, false);

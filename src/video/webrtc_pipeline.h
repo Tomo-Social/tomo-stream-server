@@ -20,9 +20,9 @@ class WebRtcPipeline {
 public:
     struct Peer;
 
-    // (player_number, button_mask). player_number == 0 for unrecognized/host messages.
-    // button_mask is a 16-bit bitmask of currently held buttons (bit N = libretro RETRO_DEVICE_ID_JOYPAD_N).
-    using InputHandler = std::function<void(unsigned player_number, std::uint16_t button_mask)>;
+    // Raw binary DataChannel input. Source implementations own their input protocol; the WebRTC
+    // transport must not assume Libretro button masks.
+    using InputHandler = std::function<void(unsigned player_number, const std::uint8_t *data, std::size_t size)>;
 
     WebRtcPipeline();
     ~WebRtcPipeline();

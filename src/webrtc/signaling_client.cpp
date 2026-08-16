@@ -15,6 +15,7 @@ struct SignalingClient::Impl {
     lws_context *context = nullptr;
     lws *socket = nullptr;
     std::string room;
+    std::string access_token;
     std::string host;
     std::string path;
     int port = 80;
@@ -44,7 +45,9 @@ int callback(lws *socket, lws_callback_reasons reason, void *user, void *in, siz
         client->open = true;
         client->connecting = false;
         {
-            const auto message = json{{"type", "join"}, {"room", client->room}, {"role", "host"}}.dump();
+            auto join = json{{"type", "join"}, {"room", client->room}, {"role", "host"}};
+            if (!client->access_token.empty()) join["accessToken"] = client->access_token;
+            const auto message = join.dump();
             std::vector<unsigned char> frame(LWS_PRE + message.size(), 0);
             std::memcpy(frame.data() + LWS_PRE, message.data(), message.size());
             std::lock_guard<std::mutex> lock(client->outgoing_mutex);
@@ -134,9 +137,10 @@ void attempt_connect(SignalingClient::Impl &client) {
 SignalingClient::SignalingClient() : impl_(std::make_unique<Impl>()) {}
 SignalingClient::~SignalingClient() { close(); }
 
-void SignalingClient::connect(const std::string &url, const std::string &room, MessageHandler handler) {
+void SignalingClient::connect(const std::string &url, const std::string &room, const std::string &access_token, MessageHandler handler) {
     parse_url(*impl_, url);
     impl_->room = room;
+    impl_->access_token = access_token;
     impl_->handler = std::move(handler);
     lws_set_log_level(LLL_ERR | LLL_WARN, nullptr);
     lws_context_creation_info context_info{};
