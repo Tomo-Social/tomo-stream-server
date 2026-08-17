@@ -347,7 +347,9 @@ void WebRtcPipeline::remove_peer(const std::string &peer_id) {
 }
 
 void WebRtcPipeline::push_rgba(const std::uint8_t *data, std::size_t size, std::uint64_t frame_number) {
-    if (!active()) return;
+    // Keep the transport pipeline warm for fast joins, but do not feed the encoder while a room has no
+    // viewers. This avoids spending CPU on x264 and RTP packetization for an empty room.
+    if (!active() || peers_.empty()) return;
     if (frame_number % 30 == 0) drain_bus(pipeline_);
     auto *buffer = gst_buffer_new_allocate(nullptr, size, nullptr);
     if (!buffer) {
@@ -364,7 +366,7 @@ void WebRtcPipeline::push_rgba(const std::uint8_t *data, std::size_t size, std::
 }
 
 void WebRtcPipeline::push_pcm(const std::int16_t *data, std::size_t frames) {
-    if (!active() || !audio_source_ || frames == 0) return;
+    if (!active() || peers_.empty() || !audio_source_ || frames == 0) return;
     const auto size = frames * 2 * sizeof(std::int16_t);
     auto *buffer = gst_buffer_new_allocate(nullptr, size, nullptr);
     if (!buffer) {
