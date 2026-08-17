@@ -128,6 +128,16 @@ The AV runtime normalizes capture into RGBA video and interleaved S16LE stereo P
 | `SYSTEM_DIRECTORY` | BIOS/system directory |
 | `SAVE_DIRECTORY` | Writable save directory |
 
+## Performance and quality tuning
+
+- `VIDEO_BITRATE` controls the shared H.264 target; start at `1500K` for retro sessions and increase for 720p/1080p AV sources.
+- `LOW_BANDWIDTH=1` disables retro upscaling and avoids an extra framebuffer copy, reducing CPU and memory bandwidth on constrained workers.
+- The WebRTC encoder uses two x264 threads, a bounded VBV and two-second keyframe intervals. This keeps latency predictable while avoiding keyframe bitrate spikes.
+- Per-peer queues are leaky and bounded, so a slow viewer drops stale frames instead of increasing latency for the room.
+- WebRTC input messages are capped at 64 KiB before reaching a source adapter.
+
+Hardware encoders (VA-API/NVENC/VideoToolbox), per-peer congestion-aware bitrate, and a shared worker scheduler remain production roadmap items. They should be benchmarked against the target hardware before changing the default pipeline.
+
 ## Input contract
 
 The shared WebRTC transport does not parse emulator controls or desktop events. It forwards the original binary DataChannel payload to the selected runtime.
