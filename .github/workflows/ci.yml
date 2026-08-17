@@ -1,0 +1,17 @@
+name: Stream Server CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build AV stream-server image
+        run: docker build -f Dockerfile.av -t tomo-av-stream-server:ci .
