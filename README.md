@@ -10,7 +10,7 @@
 [![Docker](https://img.shields.io/badge/runtime-Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 [![License](https://img.shields.io/badge/license-PolyForm_Noncommercial-orange)](LICENSE.md)
 
-[Runtimes](#runtimes) · [Build](#build) · [Media contract](#media-contract) · [Input](#input-contract) · [Control Plane](https://github.com/Tomo-Social/tomo-streaming-control-plane)
+[Runtimes](#runtimes) · [Public docs](https://docs.tomo.stream) · [Build](#build) · [Media contract](#media-contract) · [Input](#input-contract) · [Control Plane](https://github.com/Tomo-Social/tomo-streaming-control-plane)
 
 </div>
 
