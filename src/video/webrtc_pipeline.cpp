@@ -29,6 +29,11 @@ struct WebRtcPipeline::Peer {
 
 namespace {
 
+// Input is intentionally opaque to the transport, but it still needs a hard envelope limit. Without
+// one, a connected client could send arbitrarily large DataChannel messages and force the source adapter
+// (or its Unix-socket bridge) to allocate and process unbounded payloads on the media thread.
+constexpr gsize kMaxInputMessageBytes = 64 * 1024;
+
 void print_offer(GstPromise *promise, gpointer user_data) {
     auto *peer = static_cast<WebRtcPipeline::Peer *>(user_data);
     const GstStructure *reply = gst_promise_get_reply(promise);
@@ -79,11 +84,12 @@ void on_ice_candidate(GstElement *, guint mline, gchar *candidate, gpointer user
 
 void on_data_channel_message(GstWebRTCDataChannel *, GBytes *message, gpointer user_data) {
     auto *peer = static_cast<WebRtcPipeline::Peer *>(user_data);
+    if (!peer || !peer->pipeline) return;
     const auto &handler = peer->pipeline->input_handler();
     if (!handler || !message) return;
     gsize size = 0;
     const auto *data = static_cast<const std::uint8_t *>(g_bytes_get_data(message, &size));
-    if (!data || size == 0) return;
+    if (!data || size == 0 || size > kMaxInputMessageBytes) return;
     handler(peer->player_number, data, size);
 }
 
