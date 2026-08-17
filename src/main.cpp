@@ -237,13 +237,19 @@ void video_refresh(const void *data, unsigned width, unsigned height, std::size_
     const unsigned kUpscaleFactor = (runtime.game_id == "ps1" || runtime.low_bandwidth) ? 1 : 2;
     const auto scaled_width = canvas_width * kUpscaleFactor;
     const auto scaled_height = canvas_height * kUpscaleFactor;
-    runtime.framebuffer_scaled.resize(static_cast<std::size_t>(scaled_width) * scaled_height * 4);
-    for (unsigned row = 0; row < scaled_height; ++row) {
-        const auto *source_row = runtime.framebuffer.data() + static_cast<std::size_t>(row / kUpscaleFactor) * canvas_width * 4;
-        auto *target_row = runtime.framebuffer_scaled.data() + static_cast<std::size_t>(row) * scaled_width * 4;
-        for (unsigned column = 0; column < scaled_width; ++column) {
-            std::memcpy(target_row + column * 4, source_row + (column / kUpscaleFactor) * 4, 4);
+    const std::uint8_t *encoded_data = runtime.framebuffer.data();
+    std::size_t encoded_size = runtime.framebuffer.size();
+    if (kUpscaleFactor > 1) {
+        runtime.framebuffer_scaled.resize(static_cast<std::size_t>(scaled_width) * scaled_height * 4);
+        for (unsigned row = 0; row < scaled_height; ++row) {
+            const auto *source_row = runtime.framebuffer.data() + static_cast<std::size_t>(row / kUpscaleFactor) * canvas_width * 4;
+            auto *target_row = runtime.framebuffer_scaled.data() + static_cast<std::size_t>(row) * scaled_width * 4;
+            for (unsigned column = 0; column < scaled_width; ++column) {
+                std::memcpy(target_row + column * 4, source_row + (column / kUpscaleFactor) * 4, 4);
+            }
         }
+        encoded_data = runtime.framebuffer_scaled.data();
+        encoded_size = runtime.framebuffer_scaled.size();
     }
     if (!runtime.video_output_path.empty()) {
         if (!runtime.video_pipeline) runtime.video_pipeline = std::make_unique<GStreamerPipeline>();
@@ -251,7 +257,7 @@ void video_refresh(const void *data, unsigned width, unsigned height, std::size_
             runtime.video_pipeline->start(scaled_width, scaled_height, runtime.av.timing.fps > 1.0 ? runtime.av.timing.fps : 60.0,
                                           runtime.video_output_path, runtime.video_bitrate_kbps);
         }
-        runtime.video_pipeline->push_rgba(runtime.framebuffer_scaled.data(), runtime.framebuffer_scaled.size(), runtime.frames);
+        runtime.video_pipeline->push_rgba(encoded_data, encoded_size, runtime.frames);
     }
     if (runtime.signaling_client) {
         if (!runtime.webrtc_pipeline) runtime.webrtc_pipeline = std::make_unique<WebRtcPipeline>();
@@ -268,7 +274,7 @@ void video_refresh(const void *data, unsigned width, unsigned height, std::size_
                                                    button_state[player_number - 1][id] = (mask & (1u << id)) != 0;
                                            });
         }
-        runtime.webrtc_pipeline->push_rgba(runtime.framebuffer_scaled.data(), runtime.framebuffer_scaled.size(), runtime.frames);
+        runtime.webrtc_pipeline->push_rgba(encoded_data, encoded_size, runtime.frames);
         std::uint64_t dropped = runtime.webrtc_pipeline->dropped_frames();
         const auto log_interval_frames = static_cast<std::uint64_t>(
             std::max(1.0, runtime.av.timing.fps > 1.0 ? runtime.av.timing.fps : 60.0));
